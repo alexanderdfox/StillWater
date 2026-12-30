@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>STILLWATER</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1320;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #f1f5f9;
+    }
+
+    .font-serif-poetic {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .glass-pill {
+      background: rgba(15, 25, 42, 0.52);
+      border: 1px solid rgba(203, 213, 225, 0.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .pill-btn {
+      transition: all 0.22s ease;
+    }
+    .pill-btn:hover {
+      background: rgba(30, 48, 76, 0.72);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    .pill-btn.active {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FULLSCREEN ATMOSPHERIC CANVAS -->
+  <canvas id="gardenCanvas" aria-label="Stillwater Bioluminescent Lantern Garden"></canvas>
+
+  <!-- MINIMAL POETIC HUD OVERLAY -->
+  <div class="pointer-events-none fixed inset-0 flex flex-col justify-between p-4 sm:p-6 z-10">
+
+    <!-- Top Bar: Title & Stats + Compact Controls -->
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <!-- Title & Live Metrics -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-baseline gap-2.5">
+          <h1 class="font-serif-poetic text-2xl sm:text-3xl font-bold tracking-[0.18em] text-amber-100/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
+            STILLWATER
+          </h1>
+          <span id="modeSub" class="text-[10px] uppercase tracking-[0.2em] text-sky-200/65 font-medium hidden sm:inline">
+            Bloom Sustain
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="glass-pill rounded-full px-3 py-1 flex items-center gap-2 text-xs">
+            <span class="text-slate-300/75 uppercase tracking-wider text-[10px]">Harmony</span>
+            <span id="hudHarmony" class="font-semibold text-amber-200 tabular-nums">0</span>
+            <span id="hudMult" class="hidden text-[10px] font-semibold text-emerald-300 px-1.5 py-0.5 rounded-full bg-emerald-500/15">×2</span>
+          </div>
+
+          <div class="glass-pill rounded-full px-3 py-1 flex items-center gap-2 text-xs">
+            <span class="text-slate-300/75 uppercase tracking-wider text-[10px]">Reservoir</span>
+            <span id="hudReservoir" class="font-semibold text-sky-200 tabular-nums">18%</span>
+          </div>
+
+          <div class="glass-pill rounded-full px-3 py-1 flex items-center gap-2 text-xs">
+            <span class="text-slate-300/75 uppercase tracking-wider text-[10px]">Lanterns</span>
+            <span id="hudLanterns" class="font-semibold text-amber-100 tabular-nums">0 / 5</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Control Pills -->
+      <div class="pointer-events-auto flex items-center gap-1.5 flex-wrap">
+        <div class="glass-pill rounded-full p-1 flex items-center gap-1">
+          <button id="btnBloom" class="pill-btn active rounded-full px-3 py-1 text-[11px] font-medium tracking-wide text-slate-200">
+            Bloom
+          </button>
+          <button id="btnSolstice" class="pill-btn rounded-full px-3 py-1 text-[11px] font-medium tracking-wide text-slate-200">
+            Solstice
+          </button>
+        </div>
+
+        <button id="btnSound" title="Toggle Soundscape" class="glass-pill pill-btn rounded-full px-3 py-1.5 text-[11px] font-medium text-slate-200 flex items-center gap-1.5">
+          <span id="soundIcon">♫</span>
+          <span class="hidden sm:inline" id="soundLabel">On</span>
+        </button>
+
+        <button id="btnRestart" title="Restart Garden (R)" class="glass-pill pill-btn rounded-full px-3 py-1.5 text-[11px] font-medium text-slate-200">
+          ↻ Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Evocative Hint -->
+    <div class="w-full flex flex-col items-center gap-1.5 text-center">
+      <div id="eventToast" class="font-serif-poetic italic text-base sm:text-lg text-amber-200/0 transition-opacity duration-500 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+        The garden awakens
+      </div>
+      <p class="font-serif-poetic italic text-xs sm:text-sm text-slate-200/75 tracking-wide drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
+        Guide the drifting fireflies into the Basin, then tap the Moon Arch to awaken the garden.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * STILLWATER — Bioluminescent Zen Lantern Garden
+     * A poetic metaphorical HTML5 Canvas game inspired by the 1 kF supercapacitor circuit:
+     *   - Heart Basin (Central 1 kF Supercapacitor): slow inertia, warm amber (+) rim & cool indigo (-) meniscus.
+     *   - Moon Arch (Top PNP Sluice Gate): holds back or releases sweeping aqueduct current.
+     *   - 5 Spirit Lanterns (5 Directional LEDs): West, North-East, East, South-East, South-West.
+     *   - Deep Root Pond (Bottom Ground Node): quiet drain back to the earth.
+     *   - Drifting Fireflies (Ambient µV dewdrop leaks): herd into the Basin or Moon Arch to build pressure.
+     */
+
+    const canvas = document.getElementById('gardenCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // HUD Elements
+    const hudHarmony = document.getElementById('hudHarmony');
+    const hudMult = document.getElementById('hudMult');
+    const hudReservoir = document.getElementById('hudReservoir');
+    const hudLanterns = document.getElementById('hudLanterns');
+    const modeSub = document.getElementById('modeSub');
+    const eventToast = document.getElementById('eventToast');
+    const btnBloom = document.getElementById('btnBloom');
+    const btnSolstice = document.getElementById('btnSolstice');
+    const btnSound = document.getElementById('btnSound');
+    const soundIcon = document.getElementById('soundIcon');
+    const soundLabel = document.getElementById('soundLabel');
+    const btnRestart = document.getElementById('btnRestart');
+
+    // ==================== PROCEDURAL WEB AUDIO SOUNDSCAPE ====================
+    const AudioEngine = {
+      ctx: null,
+      enabled: true,
+      pentatonic: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33],
+      noiseNode: null,
+      waterGain: null,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+
+          // Create gentle filtered water-rush loop for Moon Arch flow
+          const bufferSize = this.ctx.sampleRate * 2;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let lastOut = 0.0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            data[i] = (lastOut + (0.02 * white)) / 1.02;
+            lastOut = data[i];
+            data[i] *= 2.5;
+          }
+          const src = this.ctx.createBufferSource();
+          src.buffer = buffer;
+          src.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 340;
+          filter.Q.value = 1.2;
+
+          this.waterGain = this.ctx.createGain();
+          this.waterGain.gain.value = 0.0;
+
+          src.connect(filter);
+          filter.connect(this.waterGain);
+          this.waterGain.connect(this.ctx.destination);
+          src.start();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      setWaterLevel(level) {
+        if (!this.ctx || !this.waterGain) return;
+        const target = this.enabled ? Math.min(0.055, level * 0.055) : 0;
+        this.waterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+      },
+      chime(noteIdx = 0, vol = 0.07, dur = 1.3) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const freq = this.pentatonic[noteIdx % this.pentatonic.length];
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const overtone = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(freq * 2, now);
+
+        const overGain = this.ctx.createGain();
+        overGain.gain.setValueAtTime(0.18, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        osc.connect(gain);
+        overtone.connect(overGain);
+        overGain.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + dur + 0.05);
+        overtone.stop(now + dur + 0.05);
+      },
+      plink() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const freq = this.pentatonic[Math.floor(Math.random() * this.pentatonic.length)] * 2;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.08, now + 0.14);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.045, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      },
+      archToggle(opening) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(opening ? 140 : 210, now);
+        osc.frequency.exponentialRampToValueAtTime(opening ? 260 : 120, now + 0.25);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.05, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+    };
+
+    // ==================== LAYOUT & RESPONSIVE GEOMETRY ====================
+    let W = 0, H = 0, DPR = 1;
+    let layout = {};
+
+    function computeLayout() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      const cx = W * 0.5;
+      const cy = H * 0.52;
+      const scale = Math.min(W / 580, H / 720, 1.15);
+
+      layout = {
+        cx,
+        cy,
+        scale,
+        basin: { x: cx, y: cy, r: Math.max(46, 62 * scale) },
+        arch: { x: cx, y: Math.max(105, cy - 225 * scale), w: 96 * scale, h: 42 * scale },
+        pond: { x: cx, y: Math.min(H - 68, cy + 250 * scale), rx: 108 * scale, ry: 26 * scale },
+        // 5 Spirit Lanterns mapped to the circuit's 5 directional LEDs
+        lanterns: [
+          { id: 0, name: 'West',       x: cx - 195 * scale, y: cy + 8 * scale,   color: '#fbbf24', glow: 'rgba(251,191,36,0.5)',  threshold: 0.22, kind: 'fill',    dir: 1 },
+          { id: 1, name: 'North-East', x: cx + 102 * scale, y: cy - 115 * scale, color: '#34d399', glow: 'rgba(52,211,153,0.5)',  threshold: 0.28, kind: 'release', dir: 1 },
+          { id: 2, name: 'East',       x: cx + 205 * scale, y: cy + 6 * scale,   color: '#38bdf8', glow: 'rgba(56,189,248,0.5)',  threshold: 0.36, kind: 'release', dir: 1 },
+          { id: 3, name: 'South-East', x: cx + 102 * scale, y: cy + 128 * scale, color: '#fb7185', glow: 'rgba(251,113,133,0.5)', threshold: 0.25, kind: 'fill',    dir: 1 },
+          { id: 4, name: 'South-West', x: cx - 102 * scale, y: cy + 128 * scale, color: '#c084fc', glow: 'rgba(192,132,252,0.5)', threshold: 0.32, kind: 'release', dir: 1 },
+        ]
+      };
+    }
+
+    // ==================== GAME STATE ====================
+    const state = {
+      mode: 'bloom',        // 'bloom' | 'solstice'
+      reservoir: 0.18,      // 0..1 (central 1 kF Heart Basin energy)
+      displayRes: 0.18,     // smoothed visual inertia
+      archOpen: false,      // Top Moon Arch valve
+      archAnim: 0,          // 0 (closed) .. 1 (open)
+      archWispTrigger: 0,   // fleeting glow when nudged by a firefly
+      harmony: 0,
+      multiplier: 1,
+      sustainTimer: 0,
+      litState: [false, false, false, false, false],
+      lanternGlow: [0, 0, 0, 0, 0],
+      reedFlip: [false, false, false, false, false], // player-flippable minor eddies
+      solsticeQueue: [],    // target order for Solstice mode
+      solsticeStep: 0,
+      fireflies: [],
+      particles: [],
+      ripples: [],
+      stars: [],
+      grass: [],
+      pointer: { x: 0, y: 0, active: false, down: false },
+      time: 0,
+      toastTimer: 0,
+      lastFrame: performance.now(),
+    };
+
+    function showToast(text) {
+      eventToast.textContent = text;
+      eventToast.style.color = 'rgba(253, 230, 138, 0.95)';
+      state.toastTimer = 2.6;
+    }
+
+    function initAmbient() {
+      state.stars = Array.from({ length: 65 }, () => ({
+        x: Math.random(),
+        y: Math.random() * 0.65,
+        r: 0.6 + Math.random() * 1.5,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.4 + Math.random() * 0.9
+      }));
+      state.grass = Array.from({ length: 28 }, (_, i) => ({
+        xPct: (i / 27) * 0.94 + 0.03,
+        h: 24 + Math.random() * 34,
+        phase: Math.random() * Math.PI * 2,
+        side: i < 14 ? 'left' : 'right'
+      }));
+      state.fireflies = [];
+      for (let i = 0; i < 16; i++) spawnFirefly(true);
+    }
+
+    function spawnFirefly(randomY = false) {
+      const f = {
+        x: W * (0.08 + Math.random() * 0.84),
+        y: randomY ? H * (0.06 + Math.random() * 0.72) : -16 - Math.random() * 40,
+        vx: (Math.random() - 0.5) * 18,
+        vy: 14 + Math.random() * 18,
+        r: 2.2 + Math.random() * 2.2,
+        hue: Math.random() > 0.35 ? '#fde68a' : '#7dd3fc',
+        phase: Math.random() * Math.PI * 2,
+        herded: false,
+        life: 1
+      };
+      state.fireflies.push(f);
+    }
+
+    function addRipple(x, y, maxR = 60, color = 'rgba(253, 230, 138, 0.5)') {
+      state.ripples.push({ x, y, r: 8, maxR, alpha: 0.75, color });
+    }
+
+    function addSpark(x, y, color = '#fde68a', count = 1) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 18 + Math.random() * 44;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 10,
+          r: 1.5 + Math.random() * 2.2,
+          alpha: 0.95,
+          decay: 0.9 + Math.random() * 0.8,
+          color
+        });
+      }
+    }
+
+    function newSolsticeSequence() {
+      const pool = [0, 1, 2, 3, 4];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      state.solsticeQueue = pool.slice(0, 3);
+      state.solsticeStep = 0;
+      const target = layout.lanterns[state.solsticeQueue[0]];
+      if (target) showToast(`Awaken the ${target.name} lantern`);
+    }
+
+    function resetGarden() {
+      state.reservoir = 0.18;
+      state.displayRes = 0.18;
+      state.archOpen = false;
+      state.harmony = 0;
+      state.multiplier = 1;
+      state.sustainTimer = 0;
+      state.litState = [false, false, false, false, false];
+      state.lanternGlow = [0, 0, 0, 0, 0];
+      state.reedFlip = [false, false, false, false, false];
+      state.particles = [];
+      state.ripples = [];
+      if (state.mode === 'solstice') newSolsticeSequence();
+      else showToast('Stillness returns to the garden');
+      AudioEngine.archToggle(false);
+    }
+
+    // ==================== INTERACTION ====================
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function dist(ax, ay, bx, by) {
+      return Math.hypot(ax - bx, ay - by);
+    }
+
+    function toggleArch() {
+      state.archOpen = !state.archOpen;
+      AudioEngine.archToggle(state.archOpen);
+      addRipple(layout.arch.x, layout.arch.y, 90, state.archOpen ? 'rgba(125,211,252,0.7)' : 'rgba(203,213,225,0.45)');
+      if (state.archOpen) {
+        addSpark(layout.arch.x, layout.arch.y + 10, '#7dd3fc', 10);
+        showToast('The Moon Arch opens');
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      AudioEngine.init();
+      const p = getPos(e);
+      state.pointer.x = p.x;
+      state.pointer.y = p.y;
+      state.pointer.active = true;
+      state.pointer.down = true;
+
+      // 1. Tap Moon Arch (top sluice gate)
+      if (dist(p.x, p.y, layout.arch.x, layout.arch.y) < layout.arch.w * 0.65) {
+        toggleArch();
+        return;
+      }
+
+      // 2. Tap Heart Basin (gentle ripple pulse)
+      if (dist(p.x, p.y, layout.basin.x, layout.basin.y) < layout.basin.r * 1.15) {
+        state.reservoir = Math.min(1, state.reservoir + 0.045);
+        addRipple(layout.basin.x, layout.basin.y, layout.basin.r * 1.9, 'rgba(251,191,36,0.55)');
+        addSpark(p.x, p.y, '#fde68a', 6);
+        AudioEngine.plink();
+        return;
+      }
+
+      // 3. Tap a Spirit Lantern's stone channel reed to reverse minor eddy
+      for (let i = 0; i < layout.lanterns.length; i++) {
+        const l = layout.lanterns[i];
+        if (dist(p.x, p.y, l.x, l.y) < 38 * layout.scale) {
+          state.reedFlip[i] = !state.reedFlip[i];
+          addRipple(l.x, l.y, 48, state.reedFlip[i] ? 'rgba(148,163,184,0.4)' : l.glow);
+          AudioEngine.chime(i, 0.035, 0.6);
+          return;
+        }
+      }
+
+      // Otherwise leave a delicate water ripple for herding fireflies
+      addRipple(p.x, p.y, 42, 'rgba(186,230,253,0.4)');
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const p = getPos(e);
+      state.pointer.x = p.x;
+      state.pointer.y = p.y;
+      state.pointer.active = true;
+    });
+
+    window.addEventListener('pointerup', () => {
+      state.pointer.down = false;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        AudioEngine.init();
+        toggleArch();
+      } else if (e.key === 'r' || e.key === 'R') {
+        resetGarden();
+      }
+    });
+
+    // HUD Buttons
+    btnBloom.addEventListener('click', () => {
+      state.mode = 'bloom';
+      btnBloom.classList.add('active');
+      btnSolstice.classList.remove('active');
+      modeSub.textContent = 'Bloom Sustain';
+      showToast('Bloom Mode — Sustain all five lanterns');
+    });
+
+    btnSolstice.addEventListener('click', () => {
+      state.mode = 'solstice';
+      btnSolstice.classList.add('active');
+      btnBloom.classList.remove('active');
+      modeSub.textContent = 'Solstice Sequence';
+      newSolsticeSequence();
+    });
+
+    btnSound.addEventListener('click', () => {
+      AudioEngine.enabled = !AudioEngine.enabled;
+      soundIcon.textContent = AudioEngine.enabled ? '♫' : '♪';
+      soundLabel.textContent = AudioEngine.enabled ? 'On' : 'Off';
+      btnSound.classList.toggle('opacity-60', !AudioEngine.enabled);
+      if (AudioEngine.enabled) AudioEngine.init();
+      AudioEngine.setWaterLevel(AudioEngine.enabled && state.archOpen ? state.displayRes : 0);
+    });
+
+    btnRestart.addEventListener('click', resetGarden);
+
+    // ==================== SIMULATION UPDATE ====================
+    function update(dt) {
+      state.time += dt;
+
+      // Toast fade
+      if (state.toastTimer > 0) {
+        state.toastTimer -= dt;
+        if (state.toastTimer <= 0) {
+          eventToast.style.color = 'rgba(253, 230, 138, 0)';
+        }
+      }
+
+      // Smooth Moon Arch animation & water sound
+      const targetArch = state.archOpen ? 1 : 0;
+      state.archAnim += (targetArch - state.archAnim) * Math.min(1, dt * 6);
+      state.archWispTrigger = Math.max(0, state.archWispTrigger - dt * 1.4);
+      AudioEngine.setWaterLevel(state.archAnim * state.displayRes);
+
+      // Keep fireflies populated
+      if (state.fireflies.length < 18 && Math.random() < dt * 2.4) {
+        spawnFirefly(false);
+      }
+
+      // Update drifting fireflies (ambient µV leaks)
+      for (let i = state.fireflies.length - 1; i >= 0; i--) {
+        const f = state.fireflies[i];
+        f.phase += dt * 2.6;
+        f.x += (f.vx + Math.sin(f.phase) * 14) * dt;
+        f.y += f.vy * dt;
+
+        // Gentle herding toward pointer / drag
+        if (state.pointer.active) {
+          const dx = state.pointer.x - f.x;
+          const dy = state.pointer.y - f.y;
+          const d = Math.hypot(dx, dy);
+          const radius = state.pointer.down ? 175 : 105;
+          if (d < radius && d > 4) {
+            const pull = (state.pointer.down ? 290 : 120) * (1 - d / radius);
+            f.vx += (dx / d) * pull * dt;
+            f.vy += (dy / d) * pull * dt;
+            f.herded = true;
+          }
+        }
+
+        // Gentle damping
+        f.vx *= Math.pow(0.28, dt);
+        f.vy = f.vy * Math.pow(0.45, dt) + 12 * dt;
+
+        // Collect into Heart Basin
+        if (dist(f.x, f.y, layout.basin.x, layout.basin.y) < layout.basin.r * 0.92) {
+          state.reservoir = Math.min(1, state.reservoir + 0.068);
+          addRipple(layout.basin.x, layout.basin.y, layout.basin.r * 1.5, 'rgba(253,230,138,0.55)');
+          addSpark(f.x, f.y, f.hue, 5);
+          AudioEngine.plink();
+          state.fireflies.splice(i, 1);
+          continue;
+        }
+
+        // Nudge Moon Arch lever with a firefly
+        if (dist(f.x, f.y, layout.arch.x, layout.arch.y) < layout.arch.w * 0.45) {
+          state.archWispTrigger = 1;
+          state.reservoir = Math.min(1, state.reservoir + 0.03);
+          addSpark(layout.arch.x, layout.arch.y, '#7dd3fc', 4);
+          if (!state.archOpen && f.herded) {
+            toggleArch();
+          }
+          state.fireflies.splice(i, 1);
+          continue;
+        }
+
+        // Fade off bottom into Deep Root Pond
+        if (f.y > H + 30 || f.x < -40 || f.x > W + 40) {
+          state.fireflies.splice(i, 1);
+        }
+      }
+
+      // Compute Spirit Lantern illumination from Reservoir & Moon Arch flow
+      let litCount = 0;
+      const prevLit = state.litState.slice();
+
+      for (let i = 0; i < layout.lanterns.length; i++) {
+        const l = layout.lanterns[i];
+        let active = false;
+        if (!state.reedFlip[i]) {
+          if (l.kind === 'fill') {
+            // Lights as basin holds charge / fills
+            active = state.reservoir >= l.threshold;
+          } else {
+            // Lights when Moon Arch releases current across the aqueduct
+            active = state.archOpen && state.reservoir >= l.threshold;
+          }
+        }
+        state.litState[i] = active;
+        const targetGlow = active ? 1 : 0;
+        state.lanternGlow[i] += (targetGlow - state.lanternGlow[i]) * Math.min(1, dt * 4.5);
+
+        if (active) {
+          litCount++;
+          if (!prevLit[i]) {
+            AudioEngine.chime(i + 1, 0.06, 1.4);
+            addRipple(l.x, l.y, 65 * layout.scale, l.glow);
+            addSpark(l.x, l.y, l.color, 7);
+
+            // Solstice sequence check
+            if (state.mode === 'solstice' && state.solsticeQueue.length > 0) {
+              const needed = state.solsticeQueue[state.solsticeStep];
+              if (i === needed) {
+                state.solsticeStep++;
+                state.harmony += 150 * state.multiplier;
+                if (state.solsticeStep >= state.solsticeQueue.length) {
+                  state.multiplier = Math.min(8, state.multiplier + 1);
+                  state.reservoir = Math.min(1, state.reservoir + 0.25);
+                  showToast('Solstice complete — harmony swells');
+                  AudioEngine.chime(5, 0.08, 1.8);
+                  setTimeout(() => AudioEngine.chime(6, 0.07, 1.8), 160);
+                  newSolsticeSequence();
+                } else {
+                  const nextL = layout.lanterns[state.solsticeQueue[state.solsticeStep]];
+                  showToast(`Next: ${nextL.name} lantern`);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Gentle inertia drain into Deep Root Pond (slower than a small cap—1 kF feel!)
+      const archDrain = state.archOpen ? 0.028 * (0.45 + state.reservoir * 0.65) : 0;
+      const lanternDrain = litCount * 0.0085;
+      const earthLeak = 0.0055;
+      state.reservoir = Math.max(0, state.reservoir - (archDrain + lanternDrain + earthLeak) * dt);
+
+      // Hypnotic inertia on visual basin level
+      state.displayRes += (state.reservoir - state.displayRes) * Math.min(1, dt * 3.2);
+
+      // Bloom Sustain scoring
+      if (state.mode === 'bloom') {
+        if (litCount === 5) {
+          state.sustainTimer += dt;
+          state.multiplier = Math.min(8, 1 + Math.floor(state.sustainTimer / 2.6));
+          state.harmony += 22 * state.multiplier * dt;
+        } else if (litCount > 0) {
+          state.sustainTimer = Math.max(0, state.sustainTimer - dt * 0.7);
+          state.harmony += litCount * 2.2 * dt;
+          if (state.reservoir < 0.05) state.multiplier = 1;
+        } else {
+          state.sustainTimer = 0;
+          state.multiplier = 1;
+        }
+      }
+
+      // Update Ripples
+      for (let i = state.ripples.length - 1; i >= 0; i--) {
+        const r = state.ripples[i];
+        r.r += (r.maxR - r.r) * Math.min(1, dt * 3.2) + 18 * dt;
+        r.alpha -= dt * 0.65;
+        if (r.alpha <= 0.02 || r.r >= r.maxR) state.ripples.splice(i, 1);
+      }
+
+      // Update Spark Particles
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.alpha -= p.decay * dt;
+        if (p.alpha <= 0.02) state.particles.splice(i, 1);
+      }
+
+      // Update HUD
+      hudHarmony.textContent = Math.floor(state.harmony).toLocaleString();
+      hudReservoir.textContent = `${Math.round(state.displayRes * 100)}%`;
+      hudLanterns.textContent = `${litCount} / 5`;
+      if (state.multiplier > 1) {
+        hudMult.classList.remove('hidden');
+        hudMult.textContent = `×${state.multiplier}`;
+      } else {
+        hudMult.classList.add('hidden');
+      }
+    }
+
+    // ==================== RENDERING ====================
+    function drawChannel(x1, y1, cx1, cy1, x2, y2, active, color) {
+      // Carved stone trough base
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(cx1, cy1, x2, y2);
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.85)';
+      ctx.lineWidth = 12 * layout.scale;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Stone inner highlight
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
+      ctx.lineWidth = 7 * layout.scale;
+      ctx.stroke();
+
+      // Flowing bioluminescent water current
+      if (active) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3.5 * layout.scale;
+        ctx.setLineDash([10 * layout.scale, 16 * layout.scale]);
+        ctx.lineDashOffset = -state.time * 58;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function render() {
+      // 1. Twilight Watercolor Sky Gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#070d19');
+      sky.addColorStop(0.52, '#0f1c30');
+      sky.addColorStop(1, '#091521');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Soft ambient glow behind the garden
+      const aura = ctx.createRadialGradient(layout.cx, layout.cy, 30, layout.cx, layout.cy, Math.max(W, H) * 0.52);
+      aura.addColorStop(0, `rgba(251, 191, 36, ${0.06 + state.displayRes * 0.14})`);
+      aura.addColorStop(0.45, `rgba(56, 189, 248, ${0.04 + state.archAnim * 0.08})`);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Twinkling Twilight Stars
+      state.stars.forEach(s => {
+        const twinkle = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(state.time * s.speed + s.phase));
+        ctx.fillStyle = `rgba(226, 232, 240, ${twinkle})`;
+        ctx.beginPath();
+        ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 3. Soft Distant Hills Silhouette
+      ctx.fillStyle = 'rgba(11, 22, 36, 0.72)';
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.74);
+      ctx.quadraticCurveTo(W * 0.25, H * 0.62, W * 0.5, H * 0.71);
+      ctx.quadraticCurveTo(W * 0.78, H * 0.8, W, H * 0.66);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. Deep Root Pond (Ground Sink) at bottom
+      const pond = layout.pond;
+      ctx.save();
+      const pondGrad = ctx.createRadialGradient(pond.x, pond.y, 10, pond.x, pond.y, pond.rx);
+      pondGrad.addColorStop(0, 'rgba(14, 116, 144, 0.35)');
+      pondGrad.addColorStop(0.65, 'rgba(15, 34, 54, 0.8)');
+      pondGrad.addColorStop(1, 'rgba(7, 13, 25, 0)');
+      ctx.fillStyle = pondGrad;
+      ctx.beginPath();
+      ctx.ellipse(pond.x, pond.y, pond.rx, pond.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle concentric pond ripple
+      const pr = (state.time * 18) % pond.rx;
+      ctx.strokeStyle = `rgba(125, 211, 252, ${(1 - pr / pond.rx) * 0.2})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(pond.x, pond.y, pr, pr * (pond.ry / pond.rx), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 5. Stone Aqueduct Channels (connecting Arch -> Basin -> 5 Lanterns -> Pond)
+      const b = layout.basin;
+      const a = layout.arch;
+      const l = layout.lanterns;
+
+      // Moon Arch -> Heart Basin vertical feed
+      drawChannel(a.x, a.y + 18, a.x, (a.y + b.y) * 0.5, b.x, b.y - b.r * 0.9, state.archOpen && state.displayRes > 0.04, 'rgba(125, 211, 252, 0.85)');
+      // Moon Arch sweeping left aqueduct -> West Lantern (L0)
+      drawChannel(a.x - 36 * layout.scale, a.y + 8, l[0].x - 20 * layout.scale, a.y + 35 * layout.scale, l[0].x, l[0].y, state.litState[0], l[0].color);
+      // West Lantern -> Heart Basin lower rim
+      drawChannel(l[0].x, l[0].y + 12, l[0].x + 20 * layout.scale, b.y + 62 * layout.scale, b.x, b.y + b.r * 0.92, state.litState[0], l[0].color);
+      // Basin -> NE Lantern (L1)
+      drawChannel(b.x, b.y - b.r * 0.8, l[1].x - 10 * layout.scale, l[1].y - 10 * layout.scale, l[1].x, l[1].y, state.litState[1], l[1].color);
+      // NE Lantern -> East Lantern (L2)
+      drawChannel(l[1].x, l[1].y, l[2].x - 25 * layout.scale, l[1].y + 52 * layout.scale, l[2].x, l[2].y, state.litState[2], l[2].color);
+      // East Lantern -> SE Lantern (L3)
+      drawChannel(l[2].x, l[2].y, l[2].x - 12 * layout.scale, l[3].y + 8 * layout.scale, l[3].x, l[3].y, state.litState[3], l[3].color);
+      // Basin -> SW Lantern (L4)
+      drawChannel(b.x, b.y + b.r * 0.78, b.x - 42 * layout.scale, l[4].y + 12 * layout.scale, l[4].x, l[4].y, state.litState[4], l[4].color);
+      // SE & SW Lanterns -> Deep Root Pond
+      drawChannel(l[3].x, l[3].y, (l[3].x + pond.x) * 0.5, pond.y - 30 * layout.scale, pond.x, pond.y, state.litState[3], 'rgba(251,113,133,0.65)');
+      drawChannel(l[4].x, l[4].y, (l[4].x + pond.x) * 0.5, pond.y - 30 * layout.scale, pond.x, pond.y, state.litState[4], 'rgba(192,132,252,0.65)');
+
+      // 6. Central Heart Basin / Reservoir (1 kF Supercapacitor metaphor)
+      ctx.save();
+      // Outer carved stone rim
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r + 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Clip interior of Basin for split warm-amber (+) lower & cool-indigo (-) upper meniscus
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Deep dark base inside basin
+      ctx.fillStyle = '#091322';
+      ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+
+      // Liquid fill height driven by state.displayRes
+      const fillY = b.y + b.r - state.displayRes * (b.r * 2);
+      const waveAmp = 3.5 + state.archAnim * 3;
+      const liqGrad = ctx.createLinearGradient(b.x, fillY, b.x, b.y + b.r);
+      liqGrad.addColorStop(0, '#60a5fa');   // cool indigo/blue upper meniscus (-)
+      liqGrad.addColorStop(0.45, '#38bdf8');
+      liqGrad.addColorStop(0.75, '#f59e0b');
+      liqGrad.addColorStop(1, '#fb7185');   // warm amber/coral lower rim (+)
+
+      ctx.beginPath();
+      ctx.moveTo(b.x - b.r, b.y + b.r);
+      ctx.lineTo(b.x - b.r, fillY);
+      for (let x = -b.r; x <= b.r; x += 6) {
+        const y = fillY + Math.sin(x * 0.08 + state.time * 2.8) * waveAmp;
+        ctx.lineTo(b.x + x, y);
+      }
+      ctx.lineTo(b.x + b.r, b.y + b.r);
+      ctx.closePath();
+      ctx.fillStyle = liqGrad;
+      ctx.fill();
+
+      // Soft meniscus shimmer line
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = -b.r; x <= b.r; x += 6) {
+        const y = fillY + Math.sin(x * 0.08 + state.time * 2.8) * waveAmp;
+        if (x === -b.r) ctx.moveTo(b.x + x, y);
+        else ctx.lineTo(b.x + x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 7. Moon Arch / Carved Stone Sluice Gate (Top PNP Valve)
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      const archGlow = Math.max(state.archAnim, state.archWispTrigger);
+      if (archGlow > 0.05) {
+        ctx.shadowColor = '#7dd3fc';
+        ctx.shadowBlur = 22 * archGlow;
+      }
+      // Stone pillars
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.roundRect(-a.w * 0.5, -a.h * 0.3, a.w * 0.22, a.h * 1.15, 6);
+      ctx.roundRect(a.w * 0.28, -a.h * 0.3, a.w * 0.22, a.h * 1.15, 6);
+      ctx.fill();
+
+      // Curved stone arch crown
+      ctx.strokeStyle = archGlow > 0.2 ? '#bae6fd' : '#475569';
+      ctx.lineWidth = 9 * layout.scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, a.h * 0.12, a.w * 0.39, Math.PI, 0, false);
+      ctx.stroke();
+
+      // Sliding stone sluice door (opens upward/apart as state.archAnim -> 1)
+      const gateGap = state.archAnim * a.w * 0.26;
+      ctx.fillStyle = state.archOpen ? 'rgba(56, 189, 248, 0.35)' : '#1e293b';
+      ctx.fillRect(-a.w * 0.26, 2 - gateGap * 0.6, a.w * 0.25, a.h * 0.65);
+      ctx.fillRect(a.w * 0.01, 2 - gateGap * 0.6, a.w * 0.25, a.h * 0.65);
+      ctx.restore();
+
+      // 8. Five Spirit Lanterns / Bloom Shrines
+      for (let i = 0; i < l.length; i++) {
+        const lan = l[i];
+        const glow = state.lanternGlow[i];
+        const flipped = state.reedFlip[i];
+        const isSolsticeTarget = state.mode === 'solstice' && state.solsticeQueue[state.solsticeStep] === i;
+
+        ctx.save();
+        ctx.translate(lan.x, lan.y);
+
+        // Solstice star-ripple cue
+        if (isSolsticeTarget) {
+          const sr = 28 * layout.scale + Math.sin(state.time * 4) * 5;
+          ctx.strokeStyle = 'rgba(253, 230, 138, 0.75)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 6]);
+          ctx.beginPath();
+          ctx.arc(0, 0, sr, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Bioluminescent halo when lit
+        if (glow > 0.02) {
+          const lg = ctx.createRadialGradient(0, 0, 4, 0, 0, 44 * layout.scale);
+          lg.addColorStop(0, lan.glow);
+          lg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = lg;
+          ctx.globalAlpha = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, 44 * layout.scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Lantern carved body
+        const lr = 16 * layout.scale;
+        ctx.fillStyle = glow > 0.15 ? lan.color : (flipped ? '#0f172a' : '#1e293b');
+        ctx.strokeStyle = glow > 0.15 ? '#fef3c7' : (flipped ? '#475569' : '#64748b');
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-lr * 0.78, -lr * 0.9, lr * 1.56, lr * 1.8, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Lantern stone roof cap
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.moveTo(-lr * 1.15, -lr * 0.8);
+        ctx.lineTo(0, -lr * 1.45);
+        ctx.lineTo(lr * 1.15, -lr * 0.8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tiny inner flame dot
+        if (glow > 0.15) {
+          ctx.fillStyle = '#fffbeb';
+          ctx.beginPath();
+          ctx.arc(0, 0, 4.2 * layout.scale * (0.85 + Math.sin(state.time * 6 + i) * 0.15), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 9. Ripples
+      state.ripples.forEach(r => {
+        ctx.save();
+        ctx.strokeStyle = r.color;
+        ctx.globalAlpha = Math.max(0, r.alpha);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 10. Drifting Fireflies / Dewdrops
+      state.fireflies.forEach(f => {
+        const pulse = 0.75 + 0.25 * Math.sin(f.phase * 1.6);
+        ctx.save();
+        const fg = ctx.createRadialGradient(f.x, f.y, 0.5, f.x, f.y, f.r * 5);
+        fg.addColorStop(0, f.hue);
+        fg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = fg;
+        ctx.globalAlpha = 0.65 * pulse;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r * 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 11. Spark Particles
+      state.particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 12. Foreground Swaying Grass Blades
+      ctx.save();
+      ctx.strokeStyle = 'rgba(15, 32, 46, 0.9)';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      state.grass.forEach(g => {
+        const gx = g.xPct * W;
+        const sway = Math.sin(state.time * 1.4 + g.phase) * 9;
+        ctx.beginPath();
+        ctx.moveTo(gx, H + 4);
+        ctx.quadraticCurveTo(gx + sway * 0.5, H - g.h * 0.55, gx + sway, H - g.h);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - state.lastFrame) / 1000);
+      state.lastFrame = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    // Boot
+    window.addEventListener('resize', computeLayout);
+    window.onload = () => {
+      computeLayout();
+      initAmbient();
+      state.lastFrame = performance.now();
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
